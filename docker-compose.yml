@@ -1,34 +1,35 @@
-version: '2'
 services:
+  # Django REST API on http://localhost:8000 (image built from ./Dockerfile)
   api:
     build: .
     container_name: api
-    command: bash -c "cd /src/rest && python manage.py runserver 0.0.0.0:8000"
+    working_dir: /src/rest
+    command: python manage.py runserver 0.0.0.0:8000
     ports:
       - "8000:8000"
-    links:
+    depends_on:
       - mongo
     volumes:
       - ${ADBREW_CODEBASE_PATH}/tmp:/tmp
       - ${ADBREW_CODEBASE_PATH}:/src
 
+  # React dev server (Vite) on http://localhost:3000
   app:
-    build: .
+    image: node:26-slim
     container_name: app
-    command: bash -c "cd /src/app && yarn install && yarn start"
+    working_dir: /src/app
+    command: bash -c "npm install && npm start"
     ports:
       - "3000:3000"
     volumes:
       - ${ADBREW_CODEBASE_PATH}:/src
 
+  # MongoDB on localhost:27017, data kept in src/db
   mongo:
-    build: .
+    image: mongo:9.0
     container_name: mongo
     restart: always
     ports:
       - "27017:27017"
     volumes:
       - ${ADBREW_CODEBASE_PATH}/db/:/data/db
-    command: /usr/bin/mongod --bind_ip 0.0.0.0
-
-    
