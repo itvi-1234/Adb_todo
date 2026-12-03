@@ -6,9 +6,6 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .db import db
-from .repositories import TodoRepository
-
 logger = logging.getLogger(__name__)
 
 MAX_DESCRIPTION_LENGTH = 255
@@ -30,18 +27,12 @@ def get_description(data):
 
 
 class TodoListView(APIView):
-    repository = TodoRepository(db["todos"])
+    # Injected in urls.py: TodoListView.as_view(repository=...). Any object with
+    # list_all() and create(description) works, so the view doesn't depend on MongoDB.
+    repository = None
 
     def get(self, request):
-        try:
-            todos = self.repository.list_all()
-        except PyMongoError:
-            logger.exception("Could not fetch todos")
-            return Response(
-                {"error": DATABASE_ERROR_MESSAGE},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        return Response(todos, status=status.HTTP_200_OK)
+        return Response(self.repository.list_all(), status=status.HTTP_200_OK)
 
     def post(self, request):
         try:
@@ -49,12 +40,15 @@ class TodoListView(APIView):
         except ValueError as error:
             return Response({"error": str(error)}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            todo = self.repository.create(description)
-        except PyMongoError:
-            logger.exception("Could not create todo")
+        todo = self.repository.create(description)
+        return Response(todo, status=status.HTTP_201_CREATED)
+
+    def handle_exception(self, exc):
+        """One place to turn database errors (from any method) into a 503."""
+        if isinstance(exc, PyMongoError):
+            logger.exception("Database error on %s %s", self.request.method, self.request.path)
             return Response(
                 {"error": DATABASE_ERROR_MESSAGE},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        return Response(todo, status=status.HTTP_201_CREATED)
+        return super().handle_exception(exc)

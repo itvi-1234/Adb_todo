@@ -1,15 +1,14 @@
 """Tests for the /todos API. A fake repository stands in for MongoDB."""
-from unittest.mock import patch
-
 from django.test import SimpleTestCase
+from django.urls import resolve
 from pymongo.errors import ServerSelectionTimeoutError
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APIRequestFactory
 
 from .views import MAX_DESCRIPTION_LENGTH, TodoListView
 
 
 class FakeTodoRepository:
-    """In-memory stand-in for TodoRepository."""
+    """In-memory stand-in for TodoRepository (same two methods)."""
 
     def __init__(self, todos=None, error=None):
         self.todos = list(todos or [])
@@ -29,74 +28,73 @@ class FakeTodoRepository:
 
 
 class TodoListViewTests(SimpleTestCase):
-    def setUp(self):
-        self.client = APIClient()
+    """The view gets a fake repository injected, exactly like urls.py injects the real one."""
 
-    def use_repository(self, repository):
-        patcher = patch.object(TodoListView, "repository", repository)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+    def setUp(self):
+        self.factory = APIRequestFactory()
+
+    def call(self, repository, method, data=None):
+        view = TodoListView.as_view(repository=repository)
+        request = getattr(self.factory, method)("/todos", data, format="json")
+        response = view(request)
+        response.render()
+        return response
 
     def test_get_returns_all_todos(self):
         todos = [{"id": "1", "description": "Learn Docker"}]
-        self.use_repository(FakeTodoRepository(todos))
 
-        response = self.client.get("/todos/")
+        response = self.call(FakeTodoRepository(todos), "get")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), todos)
+        self.assertEqual(response.data, todos)
 
     def test_post_creates_todo(self):
         repository = FakeTodoRepository()
-        self.use_repository(repository)
 
-        response = self.client.post(
-            "/todos", {"description": "  Learn React  "}, format="json"
-        )
+        response = self.call(repository, "post", {"description": "  Learn React  "})
 
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json(), {"id": "1", "description": "Learn React"})
+        self.assertEqual(response.data, {"id": "1", "description": "Learn React"})
         self.assertEqual(len(repository.todos), 1)
 
     def test_post_without_description_returns_400(self):
-        self.use_repository(FakeTodoRepository())
-
         for body in ({}, {"description": "   "}, {"description": 123}):
             with self.subTest(body=body):
-                response = self.client.post("/todos/", body, format="json")
+                response = self.call(FakeTodoRepository(), "post", body)
                 self.assertEqual(response.status_code, 400)
-                self.assertIn("error", response.json())
+                self.assertIn("error", response.data)
 
     def test_post_with_too_long_description_returns_400(self):
-        self.use_repository(FakeTodoRepository())
+        body = {"description": "a" * (MAX_DESCRIPTION_LENGTH + 1)}
 
-        response = self.client.post(
-            "/todos/",
-            {"description": "a" * (MAX_DESCRIPTION_LENGTH + 1)},
-            format="json",
-        )
+        response = self.call(FakeTodoRepository(), "post", body)
 
         self.assertEqual(response.status_code, 400)
 
     def test_database_error_returns_503(self):
-        self.use_repository(
-            FakeTodoRepository(error=ServerSelectionTimeoutError("mongo is down"))
-        )
+        broken = FakeTodoRepository(error=ServerSelectionTimeoutError("mongo is down"))
 
         with self.assertLogs("rest.views", level="ERROR"):
-            get_response = self.client.get("/todos/")
-            post_response = self.client.post(
-                "/todos/", {"description": "Learn Mongo"}, format="json"
-            )
+            get_response = self.call(broken, "get")
+            post_response = self.call(broken, "post", {"description": "Learn Mongo"})
 
         self.assertEqual(get_response.status_code, 503)
         self.assertEqual(post_response.status_code, 503)
 
-    def test_only_the_react_app_is_allowed_by_cors(self):
-        self.use_repository(FakeTodoRepository())
 
-        allowed = self.client.get("/todos/", HTTP_ORIGIN="http://localhost:3000")
-        blocked = self.client.get("/todos/", HTTP_ORIGIN="http://evil.example.com")
+class RoutingAndCorsTests(SimpleTestCase):
+    def test_todos_url_works_with_and_without_slash(self):
+        for url in ("/todos", "/todos/"):
+            with self.subTest(url=url):
+                self.assertIs(resolve(url).func.view_class, TodoListView)
+
+    def test_only_the_react_app_is_allowed_by_cors(self):
+        # A CORS preflight is answered by the middleware, so no database is needed.
+        client = APIClient()
+        preflight = {"HTTP_ACCESS_CONTROL_REQUEST_METHOD": "POST"}
+
+        allowed = client.options("/todos/", HTTP_ORIGIN="http://localhost:3000", **preflight)
+        blocked = client.options("/todos/", HTTP_ORIGIN="http://evil.example.com", **preflight)
 
         self.assertEqual(
             allowed.headers.get("Access-Control-Allow-Origin"), "http://localhost:3000"
