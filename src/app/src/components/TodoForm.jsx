@@ -1,55 +1,59 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { Alert } from './Alert';
 
-const MAX_DESCRIPTION_LENGTH = 255; // same limit as the backend
+const MAX_LENGTH = 255; // same limit as the API
 
 export function TodoForm({ onAdd }) {
-  const [description, setDescription] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const inputRef = useRef(null);
+  const id = useId();
 
   async function handleSubmit(event) {
     event.preventDefault();
-
-    const trimmedDescription = description.trim();
-    if (!trimmedDescription) {
+    const description = text.trim();
+    if (!description) {
       setError('Please enter a TODO.');
       return;
     }
 
-    setIsSubmitting(true);
+    setSaving(true);
     setError(null);
     try {
-      await onAdd(trimmedDescription);
-      setDescription('');
+      await onAdd(description);
+      setText('');
     } catch (err) {
       setError(err.message);
     } finally {
-      setIsSubmitting(false);
+      setSaving(false);
+      inputRef.current?.focus();
     }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div>
-        <label htmlFor="todo">ToDo: </label>
+    <form className="todo-form" onSubmit={handleSubmit}>
+      <div className="todo-form__row">
+        <label htmlFor={id} className="visually-hidden">
+          New TODO
+        </label>
         <input
-          id="todo"
-          type="text"
-          value={description}
-          maxLength={MAX_DESCRIPTION_LENGTH}
-          onChange={(event) => setDescription(event.target.value)}
+          id={id}
+          ref={inputRef}
+          className="input"
+          placeholder="What needs to be done?"
+          autoComplete="off"
+          maxLength={MAX_LENGTH}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
         />
-      </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <div style={{ marginTop: '5px' }}>
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Adding...' : 'Add ToDo!'}
+        <button type="submit" className="button" disabled={saving}>
+          {saving ? 'Adding…' : 'Add'}
         </button>
       </div>
+      {error && <Alert id={`${id}-error`}>{error}</Alert>}
     </form>
   );
 }

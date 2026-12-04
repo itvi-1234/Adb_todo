@@ -4,20 +4,18 @@ import { TodoList } from './components/TodoList';
 import { useTodos } from './hooks/useTodos';
 
 export function App() {
-  const { todos, isLoading, error, addTodo } = useTodos();
+  const { todos, loading, error, add, reload } = useTodos();
 
   return (
-    <div className="App">
-      <div>
-        <h1>List of TODOs</h1>
-        <TodoList todos={todos} isLoading={isLoading} error={error} />
-      </div>
-      <div>
-        <h1>Create a ToDo</h1>
-        <TodoForm onAdd={addTodo} />
-      </div>
-    </div>
+    <main className="page">
+      <section className="card" aria-labelledby="title">
+        <header className="card__header">
+          <h1 id="title">TODOs</h1>
+          {todos.length > 0 && <span className="badge">{todos.length}</span>}
+        </header>
+        <TodoForm onAdd={add} />
+        <TodoList todos={todos} loading={loading} error={error} onRetry={reload} />
+      </section>
+    </main>
   );
 }
-
-export default App;

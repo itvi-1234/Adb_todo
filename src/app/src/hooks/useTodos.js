@@ -1,37 +1,47 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createTodo, fetchTodos } from '../api/todoApi';
 
-// Keeps the TODO list in sync with the backend.
 export function useTodos() {
   const [todos, setTodos] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  const loadTodos = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      setTodos(await fetchTodos());
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    loadTodos();
-  }, [loadTodos]);
+    // Ignore a response that arrives after a newer request (or after unmount).
+    let stale = false;
 
-  // Save the new TODO, then fetch the latest list from the backend.
-  // If saving fails the error is thrown, so the form can show it.
-  const addTodo = useCallback(
+    fetchTodos()
+      .then((data) => {
+        if (stale) return;
+        setTodos(data);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!stale) setError(err.message);
+      })
+      .finally(() => {
+        if (!stale) setLoading(false);
+      });
+
+    return () => {
+      stale = true;
+    };
+  }, [version]);
+
+  const reload = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setVersion((v) => v + 1);
+  }, []);
+
+  const add = useCallback(
     async (description) => {
       await createTodo(description);
-      await loadTodos();
+      reload();
     },
-    [loadTodos]
+    [reload]
   );
 
-  return { todos, isLoading, error, addTodo };
+  return { todos, loading, error, add, reload };
 }

@@ -1,25 +1,29 @@
-export function TodoList({ todos, isLoading, error }) {
-  if (error) {
+import { Alert } from './Alert';
+
+export function TodoList({ todos, loading, error, onRetry }) {
+  if (todos.length === 0 && !error) {
     return (
-      <p className="error" role="alert">
-        {error}
+      <p className="status">
+        {loading ? 'Loading…' : 'Nothing to do yet. Add your first TODO above.'}
       </p>
     );
   }
 
-  if (isLoading && todos.length === 0) {
-    return <p>Loading TODOs...</p>;
-  }
-
-  if (todos.length === 0) {
-    return <p>No TODOs yet. Add one below!</p>;
-  }
-
   return (
-    <ul className="todo-list">
-      {todos.map((todo) => (
-        <li key={todo.id}>{todo.description}</li>
-      ))}
-    </ul>
+    <>
+      {error && (
+        <Alert>
+          {error}{' '}
+          <button type="button" className="link-button" onClick={onRetry}>
+            Try again
+          </button>
+        </Alert>
+      )}
+      <ul className="todo-list">
+        {todos.map((todo) => (
+          <li key={todo.id}>{todo.description}</li>
+        ))}
+      </ul>
+    </>
   );
 }
