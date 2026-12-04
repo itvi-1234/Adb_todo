@@ -8,12 +8,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a technical diagram for an interview walkthrough
-   IDEA a precision instrument panel: the request is a pointer travelling a fixed route
-   PICTURE browser window, Docker host with three containers, Mongo cylinder, volumes; an orange token moves the path
-   COLOUR aluminium ground, black ink, orange pointer; red only for failure
-   TYPE Geist 500 + Geist, Geist Mono for file names
-   LAYOUT title and controls across the top, the drawing full width, steps and details side by side below; stacked on a phone */
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0e0e10,#ececee);--muted:light-dark(#5b5f66,#9ba0a8);--panel:light-dark(#ffffff,#1f2023);--zone:light-dark(#dcdee2,#1a1b1e);--zone2:light-dark(#f3f4f5,#25262a);--acc:#ff4f00;--err:light-dark(#d92d20,#ff6b5e);--line:light-dark(#c4c7cc,#3a3c41)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -95,7 +89,7 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;overflow-wra
   <rect x="400" y="20" width="776" height="560" rx="18" fill="var(--zone)" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="7 6"/>
   <text x="424" y="52" class="b" style="font-size:15px">Your laptop · Docker</text>
   <rect x="444" y="70" width="716" height="344" rx="14" fill="var(--zone2)" stroke="var(--line)"/>
-  <text x="462" y="94" class="mut" style="font-size:12px">compose network adb_test_default · containers find each other by name</text>
+  <text x="462" y="94" class="mut" style="font-size:12px">compose network · containers find each other by name</text>
 
   <!-- routes (drawn under everything else) -->
   <path id="r-load" class="route" d="M350 190H466" marker-end="url(#ah)"/>
@@ -125,14 +119,13 @@ code{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em;overflow-wra
     <circle cx="40" cy="78" r="5" fill="#ff5f57"/><circle cx="56" cy="78" r="5" fill="#febc2e"/><circle cx="72" cy="78" r="5" fill="#28c840"/>
     <rect x="92" y="68" width="244" height="20" rx="10" fill="var(--zone2)"/>
     <text x="106" y="82" class="mono mut" style="font-size:11px">localhost:3000</text>
-    <text x="185" y="132" text-anchor="middle" class="b" style="font-size:16px">List of TODOs</text>
+    <text x="44" y="132" class="b" style="font-size:16px">TODOs</text>
+    <rect x="44" y="148" width="214" height="32" rx="6" fill="var(--panel)" stroke="var(--muted)"/>
+    <text id="ui-input" x="54" y="169"></text>
+    <rect id="ui-btnbox" x="266" y="148" width="64" height="32" rx="6" fill="var(--zone2)" stroke="var(--muted)"/>
+    <text id="ui-btn" x="298" y="169" text-anchor="middle" style="font-size:12px">Add</text>
+    <text id="ui-err" x="44" y="204" style="fill:var(--err);font-size:12px"></text>
     <g id="ui-list"></g>
-    <text x="185" y="306" text-anchor="middle" class="b" style="font-size:16px">Create a ToDo</text>
-    <rect x="44" y="322" width="194" height="32" rx="6" fill="var(--panel)" stroke="var(--muted)"/>
-    <text id="ui-input" x="54" y="343"></text>
-    <rect id="ui-btnbox" x="246" y="322" width="84" height="32" rx="6" fill="var(--zone2)" stroke="var(--muted)"/>
-    <text id="ui-btn" x="288" y="343" text-anchor="middle" style="font-size:12px">Add ToDo!</text>
-    <text id="ui-err" x="44" y="378" style="fill:var(--err);font-size:12px"></text>
     <text x="185" y="470" text-anchor="middle" class="mut" style="font-size:12px">React 19 code runs here, in the browser</text>
   </g>
   <text x="20" y="44" class="b" style="font-size:15px">Browser</text>
@@ -210,7 +203,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fig = $('#fig');
 const tok = $('#tok');
 
-const LAYERS = [['urls', 'urls.py'], ['views', 'views.py'], ['repo', 'repositories.py'], ['dbpy', 'db.py']];
+const LAYERS = [['urls', 'todos/urls.py'], ['views', 'todos/views.py'], ['repo', 'todos/repository.py'], ['dbpy', 'rest/db.py']];
 $('#layers').innerHTML = LAYERS.map(([id, name], k) => {
   const y = 198 + k * 46;
   const link = k ? `<path d="M800 ${y - 12}v10" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ah)"/>` : '';
@@ -228,15 +221,15 @@ $('#layers').innerHTML = LAYERS.map(([id, name], k) => {
 
 const PARTS = {
   browser: ['Browser (Chrome)', ['Runs the React 19 code that Vite sends.', '<code>App.jsx</code> puts <code>TodoList</code> and <code>TodoForm</code> on the page.', '<code>hooks/useTodos.js</code> keeps todos, loading and error state.', '<code>api/todoApi.js</code> calls <code>http://localhost:8000/todos</code>.']],
-  p3000: ['Port 3000', ['Published in docker-compose.yml as <code>"3000:3000"</code>.', 'Laptop port 3000 leads to the app container.']],
-  p8000: ['Port 8000', ['Published as <code>"8000:8000"</code>, leads to the api container.', 'The browser calls it directly, so the URL is <code>localhost:8000</code>, not <code>api:8000</code>.', 'CORS allows only <code>http://localhost:3000</code>.']],
-  app: ['app container', ['Image <code>node:26-slim</code>, official, no build step.', 'Command: <code>npm install &amp;&amp; npm start</code>.', 'Vite 8 dev server on port 3000, reloads when you save a file.']],
-  api: ['api container', ['Built from <code>./Dockerfile</code> on <code>python:3.14-slim</code>.', 'Django 6.1 + Django REST framework.', 'Command: <code>python manage.py runserver 0.0.0.0:8000</code>.']],
-  urls: ['urls.py', ['Sends <code>/todos</code> and <code>/todos/</code> to <code>TodoListView</code>.', 'Both spellings work, so a POST without the slash does not fail.']],
-  views: ['views.py', ['<code>TodoListView.get()</code> and <code>.post()</code>: the HTTP layer only.', '<code>get_description()</code>: required, trimmed, max 255 characters, else 400.', '<code>PyMongoError</code> is logged and answered with 503.']],
-  repo: ['repositories.py', ['<code>TodoRepository</code> is the only place that queries MongoDB.', '<code>list_all()</code>: <code>find()</code> sorted by <code>created_at</code>.', '<code>create()</code>: <code>insert_one({description, created_at})</code>.']],
-  dbpy: ['db.py', ['One shared <code>MongoClient</code>, which keeps a connection pool.', 'Connects to <code>mongodb://mongo:27017</code>; "mongo" is the service name.', 'Gives up after 5 seconds if MongoDB does not answer.']],
-  mongo: ['mongo container', ['Image <code>mongo:9.0</code>, official.', 'Database <code>test_db</code>, collection <code>todos</code>.', 'Each document: <code>{_id, description, created_at}</code>.']],
+  p3000: ['Port 3000', ['Published in docker-compose.yml as <code>"127.0.0.1:3000:3000"</code>, so only this laptop can open it.', 'Laptop port 3000 leads to the app container.']],
+  p8000: ['Port 8000', ['Published as <code>"127.0.0.1:8000:8000"</code>, leads to the api container.', 'The browser calls it directly, so the URL is <code>localhost:8000</code>, not <code>api:8000</code>.', 'CORS allows only <code>http://localhost:3000</code>.']],
+  app: ['app container', ['Image <code>node:26-slim</code>, official, no build step.', 'Command: <code>npm ci &amp;&amp; npm start</code> (exact versions from package-lock.json).', 'Vite 8 dev server on port 3000, reloads when you save a file.']],
+  api: ['api container', ['Built from <code>./Dockerfile</code> on <code>python:3.14-slim</code>.', 'Django 6.1 + Django REST framework.', 'Command: <code>python manage.py runserver 0.0.0.0:8000</code>.', 'Runs as a non-root user and starts only after mongo is healthy.']],
+  urls: ['todos/urls.py', ['Sends <code>/todos</code> and <code>/todos/</code> to <code>TodoListView</code>.', 'Creates <code>MongoTodoRepository</code> and passes it in: <code>as_view(repository=...)</code>.']],
+  views: ['todos/views.py', ['<code>TodoListView.get()</code> and <code>.post()</code>: the HTTP layer only.', '<code>clean_description()</code>: required, trimmed, max 255 characters, else 400.', 'Knows only the <code>TodoRepository</code> interface, not MongoDB.']],
+  repo: ['todos/repository.py', ['<code>TodoRepository</code>: abstract interface with <code>all()</code> and <code>add()</code>.', '<code>MongoTodoRepository</code> is the only class that queries MongoDB.', '<code>all()</code>: <code>find()</code> sorted by <code>_id</code>; <code>add()</code>: <code>insert_one()</code>.']],
+  dbpy: ['rest/db.py', ['One shared <code>MongoClient</code>, which keeps a connection pool.', 'Connects to <code>MONGO_URI</code> = <code>mongodb://mongo:27017</code>; "mongo" is the service name.', 'Gives up after 5 seconds if MongoDB does not answer.']],
+  mongo: ['mongo container', ['Image <code>mongo:9.0</code>, official.', 'Database <code>test_db</code>, collection <code>todos</code>.', 'Each document: <code>{_id, description}</code>. The <code>_id</code> holds the creation time.']],
   code: ['Volume ./src → /src', ['Mounted into both app and api.', 'You edit code on the laptop and the containers see it at once, no rebuild.']],
   dbvol: ['Volume ./src/db → /data/db', ['MongoDB writes its files to your laptop.', 'TODOs survive container restarts and <code>docker compose down</code>.']],
 };
@@ -247,22 +240,22 @@ const SC = {
     { t: 'You open localhost:3000', d: 'The browser asks port 3000 on your laptop and Docker forwards it to the app container.', m: [['load', 1]], hi: ['browser', 'p3000', 'app'] },
     { t: 'Vite sends the React app', d: 'The app container only serves files. From here on the React code runs inside your browser.', m: [['load', -1]], hi: ['app', 'browser'] },
     { t: 'useTodos() asks for the list', d: 'On first render the hook calls GET /todos on port 8000, which leads to the api container.', m: [['api', 1]], hi: ['p8000', 'urls', 'views'] },
-    { t: 'views → repository → MongoDB', d: 'TodoListView.get() calls TodoRepository.list_all(), which runs find() sorted by created_at.', m: [['db', 1]], hi: ['views', 'repo', 'dbpy', 'mongo'] },
+    { t: 'views → repository → MongoDB', d: 'TodoListView.get() calls repository.all(), which runs find() sorted by _id, oldest first.', m: [['db', 1]], hi: ['views', 'repo', 'dbpy', 'mongo'] },
     { t: '200 OK, the list appears', d: 'Each document becomes {id, description} and comes back as JSON. TodoList renders it.', m: [['db', -1], ['api', -1]], hi: ['browser'], ui: (u) => { u.loading = false; u.items = ['Learn Docker', 'Learn React hooks']; } },
   ] },
   add: { title: 'Add a TODO', start: { items: ['Learn Docker', 'Learn React hooks'] }, steps: [
-    { t: 'You type and click "Add ToDo!"', d: 'TodoForm trims the text and stops an empty TODO before any request is sent.', m: [], hi: ['browser'], ui: (u) => { u.input = 'Buy milk'; u.btn = 'Adding...'; } },
+    { t: 'You type and click "Add"', d: 'TodoForm trims the text and stops an empty TODO before any request is sent.', m: [], hi: ['browser'], ui: (u) => { u.input = 'Buy milk'; u.btn = 'Adding…'; } },
     { t: 'POST /todos', d: 'todoApi.createTodo() sends {"description": "Buy milk"} as JSON to port 8000.', m: [['api', 1]], hi: ['p8000', 'urls', 'views'] },
-    { t: 'Check it, then insert_one()', d: 'views.py checks the text (required, max 255 characters, else 400). TodoRepository.create() saves it with created_at.', m: [['db', 1]], hi: ['views', 'repo', 'dbpy', 'mongo'], ui: (u) => { u.docs += 1; } },
+    { t: 'Check it, then insert_one()', d: 'clean_description() checks the text (required, max 255 characters, else 400). repository.add() saves it with insert_one().', m: [['db', 1]], hi: ['views', 'repo', 'dbpy', 'mongo'], ui: (u) => { u.docs += 1; } },
     { t: '201 Created', d: 'The API answers with the new TODO: {id, description}.', m: [['db', -1], ['api', -1]], hi: ['views', 'browser'] },
     { t: 'GET /todos again', d: 'useTodos reloads the whole list, so the page always shows what MongoDB really has.', m: [['api', 1], ['db', 1]], hi: ['views', 'repo', 'mongo'] },
-    { t: 'The list updates', d: 'setTodos() re-renders TodoList with the new item, and the input is cleared.', m: [['db', -1], ['api', -1]], hi: ['browser'], ui: (u) => { add('Buy milk')(u); u.input = ''; u.btn = 'Add ToDo!'; } },
+    { t: 'The list updates', d: 'setTodos() re-renders TodoList with the new item, and the input is cleared.', m: [['db', -1], ['api', -1]], hi: ['browser'], ui: (u) => { add('Buy milk')(u); u.input = ''; u.btn = 'Add'; } },
   ] },
   down: { title: 'MongoDB is down', start: { items: ['Learn Docker', 'Learn React hooks'] }, steps: [
-    { t: 'POST /todos as usual', d: 'The api container is running, but the mongo container is not answering.', m: [['api', 1]], hi: ['p8000', 'urls', 'views'], ui: (u) => { u.input = 'Call mom'; u.btn = 'Adding...'; } },
+    { t: 'POST /todos as usual', d: 'The api container is running, but the mongo container is not answering.', m: [['api', 1]], hi: ['p8000', 'urls', 'views'], ui: (u) => { u.input = 'Call mom'; u.btn = 'Adding…'; } },
     { t: 'pymongo waits 5 seconds', d: 'db.py sets a 5 second timeout, so the request fails quickly instead of hanging for 30 seconds.', m: [['db', 1]], hi: ['dbpy', 'mongo'], down: true },
-    { t: '503 Service Unavailable', d: 'views.py catches PyMongoError, logs it, and answers {"error": "Could not reach the database. Please try again later."}.', m: [['db', -1], ['api', -1]], hi: ['views', 'browser'], down: true, bad: true },
-    { t: 'The form shows the error', d: 'TodoForm shows the message in red and keeps the text, so you can try again later.', m: [], hi: ['browser'], down: true, ui: (u) => { u.btn = 'Add ToDo!'; u.err = 'Could not reach the database.'; } },
+    { t: '503 Service Unavailable', d: 'rest/errors.py, the DRF exception handler, catches the ConnectionFailure, logs it, and answers {"error": "Could not reach the database. Please try again later."}.', m: [['db', -1], ['api', -1]], hi: ['views', 'browser'], down: true, bad: true },
+    { t: 'The form shows the error', d: 'TodoForm shows the message in red and keeps the text, so you can try again later.', m: [], hi: ['browser'], down: true, ui: (u) => { u.btn = 'Add'; u.err = 'Could not reach the database. Please try…'; } },
   ] },
 };
 
@@ -273,15 +266,15 @@ let playing = false;
 
 function stateAt(k) {
   const s = SC[sc];
-  const u = { items: [...s.start.items], loading: !!s.start.loading, input: '', btn: 'Add ToDo!', err: '', docs: 2 };
+  const u = { items: [...s.start.items], loading: !!s.start.loading, input: '', btn: 'Add', err: '', docs: 2 };
   for (let j = 0; j <= k; j++) s.steps[j].ui?.(u);
   return u;
 }
 
 function drawUI(u) {
   $('#ui-list').innerHTML = u.loading
-    ? '<text x="185" y="166" text-anchor="middle" class="mut">Loading TODOs...</text>'
-    : u.items.map((t, k) => `<circle cx="60" cy="${161 + k * 26}" r="3" fill="var(--ink)"/><text x="72" y="${166 + k * 26}">${esc(t)}</text>`).join('');
+    ? '<text x="185" y="244" text-anchor="middle" class="mut">Loading…</text>'
+    : u.items.map((t, k) => `<path d="M44 ${222 + k * 32}h286" stroke="var(--line)"/><circle cx="52" cy="${235 + k * 32}" r="3" fill="var(--ink)"/><text x="64" y="${240 + k * 32}">${esc(t)}</text>`).join('');
   $('#ui-input').textContent = u.input;
   $('#ui-btn').textContent = u.btn;
   $('#ui-err').textContent = u.err;
