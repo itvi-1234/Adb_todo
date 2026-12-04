@@ -1,35 +1,43 @@
 services:
-  # Django REST API on http://localhost:8000 (image built from ./Dockerfile)
   api:
     build: .
     container_name: api
-    working_dir: /src/rest
     command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      DJANGO_DEBUG: "1"
+      MONGO_URI: mongodb://mongo:27017
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
     volumes:
-      - ${ADBREW_CODEBASE_PATH}/tmp:/tmp
       - ${ADBREW_CODEBASE_PATH}:/src
 
-  # React dev server (Vite) on http://localhost:3000
   app:
     image: node:26-slim
     container_name: app
     working_dir: /src/app
-    command: bash -c "npm install && npm start"
+    command: bash -c "npm ci && npm start"
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
     volumes:
       - ${ADBREW_CODEBASE_PATH}:/src
+      # Keep node_modules inside the container, not in the host folder.
+      - /src/app/node_modules
 
-  # MongoDB on localhost:27017, data kept in src/db
   mongo:
     image: mongo:9.0
     container_name: mongo
-    restart: always
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
     volumes:
-      - ${ADBREW_CODEBASE_PATH}/db/:/data/db
+      - ${ADBREW_CODEBASE_PATH}/db:/data/db

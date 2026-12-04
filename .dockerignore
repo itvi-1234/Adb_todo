@@ -1,0 +1,3 @@
+# The api image only needs requirements.txt; the code is mounted at runtime.
+*
+!src/requirements.txt

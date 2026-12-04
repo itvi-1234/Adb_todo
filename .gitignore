@@ -1,8 +1,5 @@
-# Data written by the containers (Mongo data files, Django's /tmp, unused SQLite file)
+# MongoDB data written by the mongo container
 src/db/
-src/tmp/
-src/rest/mydatabase
 
-# Python
 __pycache__/
 *.pyc
